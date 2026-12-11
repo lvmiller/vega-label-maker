@@ -2,13 +2,13 @@
 
 ## What it does
 
-A single-window desktop app for scanning or typing **Part Number**, **Revision**, **Batch #**, **Manufacturer Date**, **Expiration Date**, and **Quantity**, in that order. All six fields are required. Surrounding whitespace is removed; other text is preserved.
+A single-window desktop app for scanning or typing **Batch #**, **Manufacturer Date**, **Expiration Date**, and **Quantity**, in that order. All four fields are required. Surrounding whitespace is removed; other text is preserved.
 
 Export writes this exact CSV header, followed by Quantity identical data rows:
 
 ```csv
-Part Number,Revision,Batch #,Manufacturer Date,Expiration Date
-PN-1,A,B123,2025-03-04,2027-03-04
+Batch #,Manufacturer Date,Expiration Date
+B123,2025-03-04,2027-03-04
 ```
 
 The file is UTF-8 without a BOM, comma-delimited, with CRLF line endings and standard minimal CSV quoting. Dates become `YYYY-MM-DD`. Quantity and sequence numbers are not columns.
@@ -18,6 +18,12 @@ Export is blocked for missing fields, unreadable dates, an expiration date not s
 The CSV is written to a temporary file in the destination folder, then atomically replaces the previous CSV. If VEGA or Excel locks the destination, close it and try again; a failed export keeps the form contents and the old file.
 
 The app needs no administrator rights, registry entries or network connection. It stores the CSV and your per-user output-path setting. The one-file executable also unpacks its bundled runtime into the user's temporary directory while running.
+
+## Download a Windows build from GitHub
+
+Every push to `main` runs **Build Windows executable** on a Windows runner with 64-bit Python 3.13. To build a specific branch or tag, open **Actions → Build Windows executable → Run workflow**, select the ref, and click **Run workflow**.
+
+Open the successful run and download **VEGALabelMaker.exe** under **Artifacts**. Sign in to GitHub to download it. The executable is unsigned and ready to run without installing Python.
 
 ## Build on Windows
 
@@ -35,7 +41,7 @@ Copy `VEGALabelMaker.exe` anywhere writable, for example the Desktop, and double
 
 On first launch, Windows SmartScreen may show **Windows protected your PC**. For a build you trust, choose **More info → Run anyway**. Company policy may still block unsigned executables; follow your organization's policy rather than bypassing it.
 
-Use **Export CSV (Ctrl+S)** or **Ctrl+S** to export. A successful export clears all entries, returns focus to Part Number, and displays `Saved N rows to <path> at HH:MM:SS`. **Clear** clears the form and status without exporting.
+Use **Export CSV (Ctrl+S)** or **Ctrl+S** to export. A successful export clears all entries, returns focus to Batch #, and displays `Saved N rows to <path> at HH:MM:SS`. **Clear** clears the form and status without exporting.
 
 ## Point VEGA at the file
 
@@ -51,7 +57,9 @@ VEGA's CSV import requirements have not been confirmed against the actual label 
 
 ## Scanner setup
 
-Configure the USB scanner as a keyboard, with an **Enter** or **Tab** suffix. Each scan must contain only that field's characters. Scanner dates must be **MM/DD/YYYY**; full GS1 barcode strings are not parsed.
+Use the Zebra DS8108 in USB Keyboard HID mode. No Enter or Tab suffix is required. Scan **Batch #**, **Manufacturer Date**, then **Expiration Date**, waiting for the cursor to move after each scan. Type **Quantity** manually. Each barcode should contain one field only; use **MM/DD/YYYY** for dates. Full GS1 barcode strings are not parsed.
+
+The app treats a whole field of at least four characters arriving no more than 35 ms apart as a scan. It moves to the next field after 150 ms of silence. Very fast typing can look like a scan. For short codes, slower scanners, or manual typing, use Enter or Tab. A scanner that already sends Enter or Tab advances immediately.
 
 Enter (main or keypad) advances through the fields. **Enter in Quantity does nothing**: it never exports. Focusing an entry selects its existing contents so a re-scan replaces them. Tab uses normal keyboard navigation. Leaving a readable date field shows its normalized ISO date; an unreadable value stays unchanged so you can correct it.
 
@@ -91,7 +99,8 @@ If VEGA requires a BOM, another delimiter or different column names, adjust `CSV
 After building, test as a standard user:
 
 - The executable starts without admin rights.
-- Scan/type each field and press Enter: focus walks Part Number through Quantity. Enter in Quantity writes nothing; check keypad Enter too.
+- Scan a batch and both dates without a suffix: focus advances once per scan, stopping at Quantity. Type Quantity and verify it stays focused.
+- Type fields manually or scan with an Enter or Tab suffix: focus advances once per suffix. Enter in Quantity writes nothing; check keypad Enter too.
 - Tab out of Manufacturer Date containing `3/4/25`: it becomes `2025-03-04`.
 - Expiration before manufacture blocks export with a red label and error dialog.
 - Ctrl+S writes the chosen CSV, clears the form and shows the saved row count.

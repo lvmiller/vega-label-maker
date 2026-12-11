@@ -6,7 +6,12 @@ pushd "%~dp0"
 if errorlevel 1 exit /b 1
 
 rem Keep packaging dependencies separate from the user's normal Python setup.
-py -3 -m venv .venv-build
+rem On GitHub Actions use setup-python's interpreter, not the runner's default.
+if defined pythonLocation (
+    "%pythonLocation%\python.exe" -m venv .venv-build
+) else (
+    py -3 -m venv .venv-build
+)
 if errorlevel 1 goto :failed
 ".venv-build\Scripts\python.exe" -m pip install "pyinstaller>=6,<7" "python-dateutil>=2.8.2,<5"
 if errorlevel 1 goto :failed

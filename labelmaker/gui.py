@@ -14,6 +14,10 @@ from labelmaker.export import write_csv
 from labelmaker.settings import APP_NAME, load_output_path, save_output_path
 from labelmaker.validation import FIELD_LABELS, validate
 
+MIN_SCAN_CHARS = 4
+MAX_SCAN_GAP_MS = 35
+SCAN_IDLE_MS = 150
+
 
 class LabelMakerApp:
     def __init__(
@@ -24,6 +28,9 @@ class LabelMakerApp:
         self._today = today
         self.status = tk.StringVar(root)
         self._path_var = tk.StringVar(root, value=str(output_path))
+        self._scan_timer: Optional[str] = None
+        self._scan_length = 0
+        self._last_key_ms = 0
         self.entries: dict[str, ttk.Entry] = {}
         self._labels: dict[str, ttk.Label] = {}
 
@@ -35,6 +42,7 @@ class LabelMakerApp:
         frame.columnconfigure(1, weight=1)
 
         keys = list(FIELD_LABELS)
+        self._first_key = keys[0]
         for row, (key, label) in enumerate(FIELD_LABELS.items()):
             self._labels[key] = ttk.Label(frame, text=label)
             self._labels[key].grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
@@ -45,8 +53,12 @@ class LabelMakerApp:
             for sequence in ("<Return>", "<KP_Enter>"):
                 entry.bind(sequence, lambda event, target=next_key: self._advance(target))
             entry.bind("<FocusIn>", lambda event: self._select(event.widget))
+            if key != "quantity":
+                entry.bind("<KeyPress>", lambda event, target=next_key: self._scan_key(event, target))
+                entry.bind("<ButtonPress>", self._cancel_scan)
+                entry.bind("<FocusOut>", self._cancel_scan)
             if key in ("mfg_date", "exp_date"):
-                entry.bind("<FocusOut>", lambda event: self._normalize_date(event.widget))
+                entry.bind("<FocusOut>", lambda event: self._normalize_date(event.widget), add="+")
 
         row = len(keys)
         ttk.Label(frame, text="Save to:").grid(row=row, column=0, sticky="w", pady=8)
@@ -67,7 +79,7 @@ class LabelMakerApp:
         )
         root.bind("<Control-s>", self._export_shortcut)
         root.bind("<Control-S>", self._export_shortcut)
-        root.after_idle(lambda: self._focus("part_number"))
+        root.after_idle(self._focus, self._first_key)
 
     @staticmethod
     def _select(entry: ttk.Entry) -> None:
@@ -83,6 +95,34 @@ class LabelMakerApp:
         if key is not None:
             self._focus(key)
         return "break"
+
+    def _cancel_scan(self, event: Optional[tk.Event] = None) -> None:
+        if self._scan_timer is not None:
+            self.root.after_cancel(self._scan_timer)
+            self._scan_timer = None
+        self._scan_length = 0
+
+    def _scan_key(self, event: tk.Event, target: Optional[str]) -> None:
+        # A keyboard scanner may send Shift between uppercase letters.
+        if event.keysym in ("Shift_L", "Shift_R", "Caps_Lock"):
+            return
+        gap = event.time - self._last_key_ms
+        previous = self._scan_length if 0 <= gap <= MAX_SCAN_GAP_MS else 0
+        self._cancel_scan()
+        if not event.char or not event.char.isprintable():
+            return
+
+        self._last_key_ms = event.time
+        self._scan_length = previous + 1
+        if self._scan_length >= MIN_SCAN_CHARS:
+            self._scan_timer = self.root.after(SCAN_IDLE_MS, self._finish_scan, event.widget, target)
+
+    def _finish_scan(self, entry: ttk.Entry, target: Optional[str]) -> None:
+        self._scan_timer = None
+        # Only a whole-field scan qualifies, not a fast edit within typed text.
+        if self.root.focus_get() is entry and entry.index("end") == self._scan_length:
+            self._advance(target)
+        self._scan_length = 0
 
     @staticmethod
     def _normalize_date(entry: ttk.Entry) -> None:
@@ -104,9 +144,10 @@ class LabelMakerApp:
             label.configure(foreground="")
 
     def _clear_entries(self) -> None:
+        self._cancel_scan()
         for entry in self.entries.values():
             entry.delete(0, "end")
-        self._focus("part_number")
+        self._focus(self._first_key)
 
     def export(self) -> bool:
         self._reset_labels()

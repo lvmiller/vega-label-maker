@@ -8,8 +8,6 @@ from typing import Mapping, Optional
 from labelmaker.dates import DateError, parse_date
 
 FIELD_LABELS: dict[str, str] = {
-    "part_number": "Part Number",
-    "revision": "Revision",
     "batch": "Batch #",
     "mfg_date": "Manufacturer Date",
     "exp_date": "Expiration Date",
@@ -20,8 +18,6 @@ MAX_QUANTITY = 100_000
 
 @dataclass(frozen=True)
 class LabelRecord:
-    part_number: str
-    revision: str
     batch: str
     mfg_date: date
     exp_date: date
@@ -84,10 +80,7 @@ def validate(values: Mapping[str, str], today: date) -> ValidationResult:
     if errors:
         return ValidationResult(None, tuple(errors), ())
 
-    record = LabelRecord(
-        cleaned["part_number"], cleaned["revision"], cleaned["batch"],
-        dates["mfg_date"], dates["exp_date"], quantity,
-    )
+    record = LabelRecord(cleaned["batch"], dates["mfg_date"], dates["exp_date"], quantity)
     warnings = (
         (f"{FIELD_LABELS['exp_date']} {record.exp_date} has already passed.",)
         if record.exp_date < today else ()

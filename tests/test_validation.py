@@ -8,7 +8,7 @@ from labelmaker.validation import FIELD_LABELS, FieldError, LabelRecord, validat
 
 TODAY = date(2026, 11, 13)
 GOOD = {
-    "part_number": " PN-1 ", "revision": "A", "batch": "B123",
+    "batch": " B123 ",
     "mfg_date": "03/04/2025", "exp_date": "03/04/2027", "quantity": "25",
 }
 
@@ -18,7 +18,7 @@ def test_valid_input_builds_record():
     assert result.errors == ()
     assert result.warnings == ()
     assert result.record == LabelRecord(
-        "PN-1", "A", "B123", date(2025, 3, 4), date(2027, 3, 4), 25,
+        "B123", date(2025, 3, 4), date(2027, 3, 4), 25,
     )
 
 
@@ -30,9 +30,9 @@ def test_each_blank_field_is_required(key, label):
 
 
 def test_errors_are_collected():
-    result = validate(dict(GOOD, part_number="", quantity="abc"), TODAY)
+    result = validate(dict(GOOD, batch="", quantity="abc"), TODAY)
     assert result.errors == (
-        FieldError("part_number", "Part Number is required."),
+        FieldError("batch", "Batch # is required."),
         FieldError("quantity", "Quantity must be a whole number, like 25."),
     )
     assert result.record is None

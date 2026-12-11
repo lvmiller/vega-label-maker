@@ -9,7 +9,7 @@ tk = pytest.importorskip("tkinter")
 from labelmaker import gui
 
 GOOD = {
-    "part_number": " PN-1 ", "revision": "A", "batch": "B123",
+    "batch": "B123",
     "mfg_date": "03/04/2025", "exp_date": "March 4, 2027", "quantity": "3",
 }
 
@@ -47,12 +47,80 @@ def fill(app, **changes):
     return values
 
 
+@pytest.fixture
+def focused_app(app):
+    # Map the window without the desktop reassigning focus during startup.
+    app.root.overrideredirect(True)
+    app.root.deiconify()
+    app.root.update()
+    app.entries["batch"].focus_force()
+    app.root.update()
+    return app
+
+
+def type_digits(app, digits, gap_ms=10):
+    for i, digit in enumerate(digits):
+        app.root.focus_get().event_generate("<KeyPress>", keysym=digit, time=1000 + i * gap_ms)
+
+
+def wait_for_scan(app):
+    app.root.after(200, app.root.quit)
+    app.root.mainloop()
+
+
+def test_scans_advance_through_dates_but_quantity_stays_manual(focused_app):
+    app = focused_app
+    for field, digits, expected, target in [
+        ("batch", "1234", "1234", "mfg_date"),
+        ("mfg_date", "03042025", "2025-03-04", "exp_date"),
+        ("exp_date", "03042027", "2027-03-04", "quantity"),
+        ("quantity", "1000", "1000", "quantity"),
+    ]:
+        type_digits(app, digits)
+        assert app.root.focus_get() is app.entries[field]
+        wait_for_scan(app)
+        assert app.entries[field].get() == expected
+        assert app.root.focus_get() is app.entries[target]
+    assert not app.output_path.exists()
+
+
+@pytest.mark.parametrize("digits, gap_ms", [("1234", 90), ("123", 10)])
+def test_manual_or_short_input_does_not_advance(focused_app, digits, gap_ms):
+    app = focused_app
+    type_digits(app, digits, gap_ms)
+    wait_for_scan(app)
+    assert app.entries["batch"].get() == digits
+    assert app.root.focus_get() is app.entries["batch"]
+
+
+@pytest.mark.parametrize("suffix", ["Return", "KP_Enter", "Tab"])
+def test_scan_suffix_advances_immediately_and_only_once(focused_app, suffix):
+    app = focused_app
+    type_digits(app, "12345")
+    app.entries["batch"].event_generate(f"<{suffix}>")
+    app.root.update()
+    assert app.root.focus_get() is app.entries["mfg_date"]
+    wait_for_scan(app)
+    assert app.root.focus_get() is app.entries["mfg_date"]
+
+
+def test_returning_to_a_field_cancels_pending_advance(focused_app):
+    app = focused_app
+    type_digits(app, "1234")
+    app.entries["exp_date"].focus_set()
+    app.root.update()
+    app.entries["batch"].focus_set()
+    wait_for_scan(app)
+    assert app.root.focus_get() is app.entries["batch"]
+    assert app.entries["batch"].get() == "1234"
+
+
 def test_export_writes_rows_and_clears_form(app, dialogs):
     fill(app)
     assert app.export() is True
     assert app.output_path.read_bytes() == (
-        b"Part Number,Revision,Batch #,Manufacturer Date,Expiration Date\r\n"
-        + b"PN-1,A,B123,2025-03-04,2027-03-04\r\n" * 3
+        b"Batch #,Manufacturer Date,Expiration Date\r\n"
+        + b"B123,2025-03-04,2027-03-04\r\n" * 3
     )
     assert all(entry.get() == "" for entry in app.entries.values())
     assert "Saved 3 rows to" in app.status.get()

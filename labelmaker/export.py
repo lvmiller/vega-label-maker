@@ -8,7 +8,7 @@ from pathlib import Path
 
 from labelmaker.validation import LabelRecord
 
-CSV_HEADER = ("Part Number", "Revision", "Batch #", "Manufacturer Date", "Expiration Date")
+CSV_HEADER = ("Batch #", "Manufacturer Date", "Expiration Date")
 
 
 def write_csv(path: Path, record: LabelRecord) -> None:
@@ -18,10 +18,7 @@ def write_csv(path: Path, record: LabelRecord) -> None:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(CSV_HEADER)
-            row = [
-                record.part_number, record.revision, record.batch,
-                record.mfg_date.isoformat(), record.exp_date.isoformat(),
-            ]
+            row = [record.batch, record.mfg_date.isoformat(), record.exp_date.isoformat()]
             writer.writerows(itertools.repeat(row, record.quantity))
         os.replace(tmp, path)
     except Exception:
