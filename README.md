@@ -21,9 +21,11 @@ The app needs no administrator rights, registry entries or network connection. I
 
 ## Download a Windows build from GitHub
 
-Every push to `main` runs **Build Windows executable** on a Windows runner with 64-bit Python 3.13. To build a specific branch or tag, open **Actions → Build Windows executable → Run workflow**, select the ref, and click **Run workflow**.
+[Download the latest VEGALabelMaker.exe](https://github.com/lvmiller/vega-label-maker/releases/latest/download/VEGALabelMaker.exe) for 64-bit Windows. No GitHub account or Python installation is required. The executable is unsigned.
 
-Open the successful run and download **VEGALabelMaker.exe** under **Artifacts**. Sign in to GitHub to download it. The executable is unsigned and ready to run without installing Python.
+Every push to `main` runs **Build Windows executable** with Python 3.13. Successful `main` builds publish the executable under [Releases](https://github.com/lvmiller/vega-label-maker/releases), tagged `build-<run number>.<attempt>`. Rebuilding an older commit does not replace the latest download.
+
+To build manually, open **Actions → Build Windows executable → Run workflow** and select a branch. Only `main` publishes releases. All successful builds also offer **VEGALabelMaker.exe** under **Artifacts** on the run page when signed in.
 
 ## Build on Windows
 
