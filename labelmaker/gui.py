@@ -12,7 +12,7 @@ from typing import Callable, Optional
 from labelmaker.dates import DateError, parse_date
 from labelmaker.export import write_csv
 from labelmaker.settings import APP_NAME, load_output_path, save_output_path
-from labelmaker.validation import FIELD_LABELS, validate
+from labelmaker.validation import FIELD_LABELS, valid_batch_input, validate
 
 MIN_SCAN_CHARS = 4
 MAX_SCAN_GAP_MS = 35
@@ -47,6 +47,8 @@ class LabelMakerApp:
             self._labels[key] = ttk.Label(frame, text=label)
             self._labels[key].grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
             entry = ttk.Entry(frame, width=40)
+            if key == "batch":
+                entry.configure(validate="key", validatecommand=(entry.register(valid_batch_input), "%P"))
             entry.grid(row=row, column=1, sticky="ew", pady=4)
             self.entries[key] = entry
             next_key = keys[row + 1] if row + 1 < len(keys) else None
@@ -161,11 +163,15 @@ class LabelMakerApp:
             )
             self._focus(result.errors[0].field)
             return False
-        if result.warnings and not messagebox.askyesno(
-            "Please check", "\n".join(result.warnings) + "\n\nExport anyway?", parent=self.root,
-        ):
-            self._focus("exp_date")
-            return False
+        if result.warnings:
+            field = result.warnings[0].field
+            message = "\n".join(warning.message for warning in result.warnings)
+            if not messagebox.askyesno(
+                f"Confirm {FIELD_LABELS[field]}", f"{message}\n\nExport with these dates?",
+                parent=self.root, default=messagebox.NO,
+            ):
+                self._focus(field)
+                return False
 
         record = result.record
         assert record is not None  # Validation supplies a record exactly when there are no errors.

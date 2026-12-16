@@ -2,18 +2,20 @@
 
 ## What it does
 
-A single-window desktop app for scanning or typing **Batch #**, **Manufacturer Date**, **Expiration Date**, and **Quantity**, in that order. All four fields are required. Surrounding whitespace is removed; other text is preserved.
+A single-window desktop app for scanning or typing **Batch #**, **Manufacturer Date**, **Expiration Date**, and **Quantity**, in that order. All four fields are required. **Batch #** accepts only digits `0`–`9` and preserves leading zeros. The other fields ignore surrounding whitespace.
 
 Export writes this exact CSV header, followed by Quantity identical data rows:
 
 ```csv
 Batch #,Manufacturer Date,Expiration Date
-B123,2025-03-04,2027-03-04
+00123,2025-03-04,2027-03-04
 ```
 
 The file is UTF-8 without a BOM, comma-delimited, with CRLF line endings and standard minimal CSV quoting. Dates become `YYYY-MM-DD`. Quantity and sequence numbers are not columns.
 
-Export is blocked for missing fields, unreadable dates, an expiration date not strictly later than manufacture, a manufacture date after today, or a quantity that is not an ASCII whole number from 1 through 100,000. Leading zeros are allowed; signs, commas and decimals are not. An expiration date before today prompts Yes/No to export anyway. There is no large-quantity confirmation.
+Export is blocked for missing fields, unreadable dates, an expiration date not strictly later than manufacture, a manufacture date after today, or a quantity that is not an ASCII whole number from 1 through 100,000. Leading zeros are allowed; signs, commas and decimals are not. There is no large-quantity confirmation.
+
+Export asks you to confirm a **Manufacturer Date** more than three calendar months before today. A date exactly three months ago needs no confirmation. If the **Expiration Date** has passed, the same window warns about it. Choose **Yes** to export or **No** to return to the first flagged date without changing the CSV.
 
 The CSV is written to a temporary file in the destination folder, then atomically replaces the previous CSV. If VEGA or Excel locks the destination, close it and try again; a failed export keeps the form contents and the old file.
 
