@@ -131,8 +131,8 @@ def test_export_writes_rows_and_clears_form(app, dialogs):
     fill(app)
     assert app.export() is True
     assert app.output_path.read_bytes() == (
-        b"Batch #,Manufacturer Date,Expiration Date\r\n"
-        + b"00123,2026-08-13,2027-03-04\r\n" * 3
+        b"Batch #,Mfg Date (YYYY-MM-DD),Mfg Date (YYMMDD),Exp Date(YYYY-MM-DD),Exp Date(YYMMDD)\r\n"
+        + b"00123,2026-08-13,260813,2027-03-04,270304\r\n" * 3
     )
     assert all(entry.get() == "" for entry in app.entries.values())
     assert "Saved 3 rows to" in app.status.get()
@@ -170,7 +170,7 @@ def test_old_manufacture_date_requires_confirmation_at_export(focused_app, dialo
     assert "2026-08-12" in message
     assert "3 months" in message
     if answer:
-        assert b"00123,2026-08-12,2027-03-04" in app.output_path.read_bytes()
+        assert b"00123,2026-08-12,260812,2027-03-04,270304" in app.output_path.read_bytes()
     else:
         app.root.update()
         assert app.output_path.read_bytes() == b"previous CSV"

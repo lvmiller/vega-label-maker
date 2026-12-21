@@ -7,11 +7,13 @@ A single-window desktop app for scanning or typing **Batch #**, **Manufacturer D
 Export writes this exact CSV header, followed by Quantity identical data rows:
 
 ```csv
-Batch #,Manufacturer Date,Expiration Date
-00123,2025-03-04,2027-03-04
+Batch #,Mfg Date (YYYY-MM-DD),Mfg Date (YYMMDD),Exp Date(YYYY-MM-DD),Exp Date(YYMMDD)
+00123,2025-03-04,250304,2027-03-04,270304
 ```
 
-The file is UTF-8 without a BOM, comma-delimited, with CRLF line endings and standard minimal CSV quoting. Dates become `YYYY-MM-DD`. Quantity and sequence numbers are not columns.
+Enter each date once. The CSV includes both `YYYY-MM-DD` and `YYMMDD` for each date. Quantity and sequence numbers are not columns.
+
+The file is UTF-8 without a BOM, comma-delimited, with CRLF line endings and standard minimal CSV quoting.
 
 Export is blocked for missing fields, unreadable dates, an expiration date not strictly later than manufacture, a manufacture date after today, or a quantity that is not an ASCII whole number from 1 through 100,000. Leading zeros are allowed; signs, commas and decimals are not. There is no large-quantity confirmation.
 
@@ -56,6 +58,8 @@ Use **Change…** to choose the CSV path the VEGA label is linked to. The defaul
 ```
 
 **Every export overwrites that same file.** It is not an export history. The chosen path is remembered in `%APPDATA%\VEGA Label Maker\settings.json`. Without `APPDATA` (for example during Linux development), settings use `~/.config/VEGA Label Maker/settings.json`.
+
+If your VEGA template uses column positions, remap the `YYYY-MM-DD` expiration date from column 3 to column 4. Column 3 now contains the `YYMMDD` manufacture date.
 
 VEGA's CSV import requirements have not been confirmed against the actual label software. This app implements the agreed format above. Confirm the headers, delimiter and encoding with your VEGA label before production use.
 
